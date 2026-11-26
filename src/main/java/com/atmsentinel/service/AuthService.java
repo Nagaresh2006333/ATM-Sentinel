@@ -1,0 +1,10 @@
+package com.atmsentinel.service;
+import com.atmsentinel.repository.*;import com.atmsentinel.security.TokenService;import com.atmsentinel.exception.BusinessException;
+import org.springframework.stereotype.Service;import org.springframework.security.crypto.password.PasswordEncoder;import java.util.*;
+@Service public class AuthService {
+ private final CardRepository cards;private final AdminRepository admins;private final PasswordEncoder encoder;private final TokenService tokens;
+ public AuthService(CardRepository c,AdminRepository a,PasswordEncoder e,TokenService t){cards=c;admins=a;encoder=e;tokens=t;}
+ public Object customerLogin(String card,String pin){Map<String,Object> c=cards.findByCard(card);if(!"ACTIVE".equals(c.get("status")))throw new BusinessException("Card is not active");String hash=String.valueOf(c.get("pin_hash"));if(hash.equals("PENDING_BCRYPT_SETUP")||!encoder.matches(pin,hash)){int n=((Number)c.get("failed_attempts")).intValue()+1;cards.failed(((Number)c.get("card_id")).longValue(),n);throw new BusinessException("Invalid card number or PIN");}cards.reset(((Number)c.get("card_id")).longValue());return Map.of("token",tokens.issue("CUSTOMER",((Number)c.get("customer_id")).longValue(),card),"role","CUSTOMER","userId",c.get("customer_id"),"displayName",c.get("full_name"));}
+ public Object adminLogin(String user,String pass){Map<String,Object> a=admins.findByUsername(user);if(!"ACTIVE".equals(a.get("status"))||!encoder.matches(pass,String.valueOf(a.get("password_hash"))))throw new BusinessException("Invalid administrator credentials");return Map.of("token",tokens.issue("ADMIN",((Number)a.get("admin_id")).longValue(),user),"role","ADMIN","userId",a.get("admin_id"),"displayName",a.get("full_name"));}
+ public Object setupAdmin(String user,String pass,String name){if(admins.count()>0)throw new BusinessException("Admin already exists");if(pass.length()<10)throw new BusinessException("Password must be at least 10 characters");long id=admins.create(user,encoder.encode(pass),name);return Map.of("adminId",id,"message","Admin created. Disable setup endpoint after first use.");}
+}

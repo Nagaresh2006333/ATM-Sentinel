@@ -1,0 +1,2 @@
+package com.atmsentinel.controller;import org.springframework.web.bind.annotation.*;import org.springframework.jdbc.core.JdbcTemplate;import java.util.Map;
+@RestController @RequestMapping("/api/health") public class HealthController {private final JdbcTemplate db;public HealthController(JdbcTemplate d){db=d;}@GetMapping public Object health(){db.queryForObject("SELECT 1",Integer.class);return Map.of("status","UP","database","CONNECTED");}}
