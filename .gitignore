@@ -1,1 +1,16 @@
-target/\n.idea/\n*.iml\n.env\n
+# Java / Spring Boot
+**/target/
+**/*.class
+
+# React / Node
+**/node_modules/
+**/dist/
+
+# IDE
+**/.idea/
+**/*.iml
+
+# Secrets
+**/.env
+**/.env.*
+!**/.env.example
